@@ -1,6 +1,0 @@
--r requirements.txt
-httpx>=0.27,<1
-pytest>=8,<10
-pandas>=2.2,<4
-scipy
-scikit-learn

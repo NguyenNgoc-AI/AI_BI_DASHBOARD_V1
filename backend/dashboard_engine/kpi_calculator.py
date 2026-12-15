@@ -17,6 +17,27 @@ def _ensure_canonical_rows(rows: list[dict]) -> list[dict]:
     return build_canonical_view(rows)
 
 
+def uses_detailed_expenses(rows: list[dict]) -> bool:
+    return any(row.get(key) is not None for row in rows
+               for key in ("platform_fee", "tax_amount", "operating_expenses"))
+
+
+def row_profit(row: dict, detailed: bool) -> float:
+    if row.get("net_profit") not in (None, ""):
+        return float(row["net_profit"])
+    revenue, cost = float(row["revenue"]), float(row["cost"])
+    if not detailed:
+        return revenue - cost
+    return calculate_net_profit(
+        gross_revenue=revenue,
+        cogs_total=cost,
+        marketing_spend=float(row.get("ad_spend") or 0),
+        platform_fees_total=float(row.get("platform_fee") or 0),
+        tax_amount=float(row.get("tax_amount") or 0),
+        operating_expenses=float(row.get("operating_expenses") or 0),
+    )
+
+
 def calculate_kpis(rows: list[dict]) -> dict[str, float | int | None]:
     view_rows = _ensure_canonical_rows(rows)
     revenue = round(_sum(view_rows, "revenue"), 2)
@@ -26,12 +47,10 @@ def calculate_kpis(rows: list[dict]) -> dict[str, float | int | None]:
     new_customers = _sum(view_rows, "new_customers") if any(row.get("new_customers") is not None for row in view_rows) else None
     customers = {row["customer_id"] for row in view_rows if row.get("customer_id") not in (None, "")}
 
-    if any(row.get("net_profit") is not None for row in view_rows):
-        net_profit = round(_sum(view_rows, "net_profit"), 2)
-    elif any(
-        any(row.get(col) is not None for row in view_rows)
-        for col in ("platform_fee", "tax_amount", "operating_expenses")
-    ):
+    detailed = uses_detailed_expenses(view_rows)
+    if any(row.get("net_profit") not in (None, "") for row in view_rows):
+        net_profit = round(sum(row_profit(row, detailed) for row in view_rows), 2)
+    elif detailed:
         net_profit = calculate_net_profit(
             gross_revenue=revenue,
             cogs_total=cost,

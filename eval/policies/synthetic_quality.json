@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "weights": {
+    "validity": 0.3,
+    "fidelity": 0.3,
+    "privacy": 0.2,
+    "utility": 0.2
+  },
+  "thresholds": {
+    "validity": 95,
+    "fidelity": 80,
+    "privacy": 90,
+    "utility": 75
+  },
+  "grading": {
+    "A": 90,
+    "B": 80,
+    "C": 65
+  }
+}

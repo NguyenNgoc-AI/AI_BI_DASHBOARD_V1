@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "penalties": {
+    "missing": 0.4,
+    "duplicate": 0.3,
+    "invalid": 0.3,
+    "structural": 0.5
+  },
+  "weights": {
+    "completeness": 0.25,
+    "uniqueness": 0.2,
+    "validity": 0.35,
+    "outlier_health": 0.2
+  },
+  "grading": {
+    "A": 90,
+    "B": 80,
+    "C": 70
+  }
+}

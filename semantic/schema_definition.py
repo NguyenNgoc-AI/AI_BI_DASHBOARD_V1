@@ -329,7 +329,7 @@ def export_json_schema(output_path: Optional[Union[str, Path]] = None) -> dict:
 
 
 DEFAULT_ECOMMERCE_SCHEMA_PATH = Path(__file__).resolve().parent / "ecommerce_schema.json"
-LEARNED_SEED_PROFILE_PATH = Path(__file__).resolve().parent.parent / "data" / "datasets" / "learned_seed_profile.json"
+LEARNED_SEED_PROFILE_PATH = Path(__file__).resolve().parent.parent / "data" / "reference" / "learned_seed_profile.json"
 
 ROLE_PRIORITIES: Dict[str, List[str]] = {
     "date": ["date", "order_purchase_timestamp", "created_at", "order_approved_at"],
@@ -364,7 +364,7 @@ def get_default_ecommerce_schema() -> GenericSchema:
 @lru_cache(maxsize=1)
 def get_learned_pricing_profile() -> Dict[str, Any]:
     """
-    Loads read-only statistical pricing & margin knowledge from `data/datasets/learned_seed_profile.json`
+    Loads read-only statistical pricing & margin knowledge from `data/reference/learned_seed_profile.json`
     learned by SchemaExtractor.
     """
     default_margin = 0.45

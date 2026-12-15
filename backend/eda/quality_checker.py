@@ -1,6 +1,7 @@
 """Quality checks report issues; they never silently delete rows."""
 
 from collections import Counter
+from eval.input_quality import scoreRows
 from typing import Any
 
 import numpy as np
@@ -249,7 +250,7 @@ def check_quality(rows: list[dict], rules: list[dict] | None = None) -> dict:
     invalid_rate = 1.0 - validity["rate"]
     structural_count = len(getattr(rows, "structural_errors", []) or [])
     structural_rate = (structural_count / len(rows)) if rows else 0.0
-    score = max(0.0, 1.0 - missing["rate"] * 0.4 - duplicates["rate"] * 0.3 - invalid_rate * 0.3 - structural_rate * 0.5)
+    score = scoreRows(missing["rate"], duplicates["rate"], invalid_rate, structural_rate)
 
     ordered_keys = list(dict.fromkeys(key for row in rows for key in row.keys())) if rows else []
     numeric_columns: list[str] = []

@@ -314,7 +314,7 @@ function distributionExplorer() {
         if (p && p.unique_count !== undefined && p.top_values) {
           uniqueCount = p.unique_count;
           validCount = p.count;
-          top3 = p.top_values.slice(0, 3);
+          top3 = p.top_values.slice(0, 3).map(({ value, count }) => [value, count]);
         } else {
           const counts = {};
           vals.forEach((v) => { counts[String(v)] = (counts[String(v)] || 0) + 1; });
@@ -488,7 +488,9 @@ function kpis() {
   if (current === "revenue") {
     const k = state.analysis?.kpis;
     const isCostEstimated = Boolean(state.analysis?.cost_estimated);
-    const profitCaption = isCostEstimated ? "⚠️ Chi phí ước tính" : "Doanh thu − chi phí";
+    const filled = state.analysis?.profit_filled_rows || 0;
+    const profitNotice = filled ? `<div class="tip">⚠️ Đã tính bổ sung lợi nhuận cho ${esc(filled)} dòng thiếu dữ liệu. Các giá trị đã nhập được giữ nguyên.</div>` : "";
+    const profitCaption = filled ? "Gồm lợi nhuận tính bổ sung" : isCostEstimated ? "⚠️ Chi phí ước tính" : "Doanh thu − chi phí";
     const costNotice = isCostEstimated
       ? `<div class="tip" style="margin-top:8px">⚠️ Chi phí được ước tính tự động từ doanh thu do tệp thiếu cột giá vốn.</div>`
       : "";
@@ -512,7 +514,7 @@ function kpis() {
         ([label, value, caption, accent]) =>
           `<div class="kpi" style="--kpi-accent:${accent}"><small>${label}</small><strong>${value}</strong><span class="tag">${caption}</span></div>`,
       )
-      .join("")}</div>${costNotice}`;
+      .join("")}</div>${costNotice}${profitNotice}`;
   }
 
   const vals = rows.map((r) => {

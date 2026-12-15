@@ -1,3 +1,0 @@
--r requirements.txt
-pandas>=2.2,<4
-sdv>=1.30,<2

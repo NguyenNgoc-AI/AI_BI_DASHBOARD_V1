@@ -1,1 +1,0 @@
-"""Deterministic dashboard data processing."""

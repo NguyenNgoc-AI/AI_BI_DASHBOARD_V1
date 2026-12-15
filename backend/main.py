@@ -229,6 +229,7 @@ class AnalysisResponse(StrictModel):
     kpis: KpiResponse
     charts: list[dict[str, JsonValue]]
     cost_estimated: bool = False
+    profit_filled_rows: int = 0
 
 
 class RelationsResponse(StrictModel):
@@ -380,6 +381,8 @@ def analyze(rows: list[dict]) -> dict:
         "kpis": kpis,
         "charts": charts,
         "cost_estimated": cost_estimated,
+        "profit_filled_rows": sum(row.get("net_profit") in (None, "") for row in view_rows)
+        if any(row.get("net_profit") not in (None, "") for row in view_rows) else 0,
     }
 
 
@@ -405,18 +408,6 @@ def health() -> dict[str, str]:
     responses={400: {"description": "Invalid or duplicate registration request"}},
 )
 def register_request(payload: RegistrationRequest) -> dict:
-    return submit_registration(payload.model_dump())
-
-
-@app.post(
-    "/auth/register",
-    status_code=status.HTTP_201_CREATED,
-    response_model=RegistrationResponse,
-    deprecated=True,
-    responses={400: {"description": "Invalid or duplicate registration request"}},
-)
-def legacy_register_alias(payload: RegistrationRequest) -> dict:
-    """Compatibility alias; it no longer accepts a username, password or role."""
     return submit_registration(payload.model_dump())
 
 
