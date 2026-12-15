@@ -27,7 +27,7 @@ Sao chép `.env.example` thành biến môi trường của máy. Trong producti
 
 ## API theo module
 
-- Auth/RBAC: `/auth/register`, `/auth/login`, `/auth/me`, `/auth/users/{id}/role`.
+- Auth/RBAC: `/auth/register-request`, `/auth/login`, `/auth/me`, `/auth/users/{id}/role`.
 - Dữ liệu/EDA: `/datasets/analyze`, `/datasets/profile`, `/datasets/quality`, `/datasets/schema`.
 - Dashboard: `/dashboard/kpis`, `/dashboard/charts`.
 - Synthetic: `/synthetic/generate`, `/synthetic/validate` (manager/admin).

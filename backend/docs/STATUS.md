@@ -1,7 +1,7 @@
 # STATUS.md — Hiện Trạng Từng Tính Năng & Rủi Ro Kỹ Thuật
 
-> **Ngày cập nhật:** 31/10/2026  
-> **Tình trạng kiểm toán:** Toàn diện mã nguồn, kiểm tra cơ sở dữ liệu SQLite và chạy các bộ test thực tế.
+> **Ngày cập nhật:** 15/12/2026  
+> Lần cập nhật này kiểm tra lợi nhuận, cấu hình pytest và hai pipeline synthetic. Các mục khác kế thừa đánh giá ngày 31/10/2026.
 
 ---
 
@@ -24,7 +24,7 @@
 | 2.1 | Đọc tệp CSV/JSON thô (`/datasets/analyze`) | **Xong** | Parser CSV tùy chỉnh chống lỗi dấu nháy và ký tự đặc biệt, ánh xạ bí danh cột tiếng Việt/Anh sang chuẩn canonical. |
 | 2.2 | Đánh giá chất lượng dữ liệu (Quality Check & EDA) | **Xong** | Kiểm tra null, duplicate, outlier, tính toán ma trận tương quan và phân phối cột. |
 | 2.3 | Suy luận cấu trúc và quan hệ (`/schema/infer-relations`) | **Xong** | Dự đoán kiểu dữ liệu, ứng viên khóa chính (PK) và khóa ngoại (FK) giữa nhiều bảng. |
-| 2.4 | Tính toán chỉ số KPI E-commerce | **Xong** | Tính đúng Doanh thu, Chi phí, Lợi nhuận, AOV; CAC/ROAS khi có `ad_spend`/`new_customers`. Khi thiếu cột giá vốn, hệ thống trả cờ `cost_estimated: true` và Frontend hiển thị cảnh báo trực quan cho người dùng. |
+| 2.4 | KPI E-commerce | **Còn giới hạn** | KPI và biểu đồ sử dụng cùng công thức cho dòng thiếu lợi nhuận. Dashboard thông báo số dòng tính bổ sung qua `profit_filled_rows`. Cảnh báo chi phí thiếu một phần vẫn có thể bị bỏ sót. |
 | 2.5 | Cấu hình biểu đồ trực quan (Charts API) | **Xong (ADR-10)** | Đã tích hợp trọn vẹn [`docs/DESIGN.md`](./DESIGN.md) và 3 cơ chế: Metric Switcher (1-chạm), Multi-Dimensional Breakdown (Top 8 Horizontal Bar, Donut ≤ 5), Data Profile & Distribution Explorer. |
 | 2.6 | Lọc dữ liệu báo cáo & Xuất báo cáo đa định dạng | **Chạy một phần** | Hỗ trợ 6 định dạng (JSON, CSV, HTML, PDF, XLSX, PPTX). Nội dung xuất hiện mới chỉ tóm tắt bảng KPI, chưa nhúng biểu đồ. |
 | **III** | **Trí Tuệ Nhân Tạo & Trợ Lý Phân Tích (AI & LLM)** | | |
@@ -48,12 +48,27 @@
 
 ## 2. Báo Cáo Kiểm Thử Thực Tế (Test Execution Matrix)
 
-| Bộ Kiểm Thử | Tệp Kiểm Thử | Số Lượng | Kết Quả | Ghi Chú & Nhận Xét |
-|---|---|:---:|:---:|---|
-| **Backend Core** | `tests/test_backend.py` | 12 | **PASS (12/12)** | Chạy xong trong ~0.5s. Kiểm tra logic auth, RBAC, hash, LLM router mock, report exporters, text-to-sql regex. |
-| **Data Engine & API** | `data/tests/test_01...08` | 40 | **PASS (40/40)** | Chạy xong trong ~8.7s. Kiểm tra tính toán phân phối, luật kinh doanh, auto-repair, benchmark data, quality gate và API sinh dữ liệu độc lập. |
-| **Frontend Core** | `Frontend/tests/core.test.mjs` | 8 | **PASS (8/8)** | Chạy xong trong ~0.1s (Node.js). Kiểm tra bộ lọc ngày, ánh xạ cột alias, xử lý lỗi API và chart bucketing. |
-| **Backend Integration** | `tests/test_api.py` | 6 | **PASS (6/6 suites)** | Chạy xong trong ~2.5s. Kiểm tra toàn bộ luồng public guards, CORS, workflow phê duyệt/kích hoạt, role matrix, private analytics (bao gồm cờ cost_estimated) và sanitized errors. |
+| Bộ kiểm thử | Kết quả |
+|---|---:|
+| Backend | 15/15 |
+| API | 7/7 |
+| Data engine | 40/40 |
+| Đối chiếu hai pipeline | 1/1 |
+| Frontend | 8/8 |
+
+`python -m pytest -q` thu thập cả hai thư mục nhờ `pytest.ini` và chế độ importlib.
+63 bài Python đạt, gồm 6 trường hợp con được báo riêng. Starlette TestClient còn cảnh báo AnyIO.
+`node --test Frontend/tests/core.test.mjs` đạt 8 bài. Chưa kiểm tra trực quan trình duyệt sau sửa.
+
+### Đối chiếu Synthetic Data
+
+Chạy `python -m pytest -q -s tests/test_synthetic_comparison.py`. Hai pipeline nhận 500 dòng đầu của
+`data/datasets/ecommerce_seed.csv`, seed 42, mỗi bên sinh 100 dòng. Cả hai giữ các cột nguồn,
+có mã đơn và các chỉ tiêu tài chính hữu hạn, doanh thu thuần và giá vốn không âm.
+
+Với sai số tối đa 0,01 cho `gross_profit = net_sales - cogs`, Bootstrap đạt **0/100**,
+engine kịch bản đạt **100/100**. Đây là phép đo riêng trên mẫu trên, chưa đặt ngưỡng chặn kiểm thử.
+Bootstrap thay đổi độc lập từng trường số. Cần kiểm tra lại các cột phụ thuộc trước khi dùng dữ liệu này để đối soát.
 
 ---
 
@@ -67,7 +82,7 @@
 3. **Trùng lặp và phân mảnh mã nguồn (ĐÃ KHẮC PHỤC - Task P1-1):**
    - Đã chuẩn hóa duy nhất thư mục `semantic/` và `eval/` tại thư mục gốc làm Single Source of Truth; loại bỏ bản sao trong `data/engine/`.
    - Đã xóa thư mục rỗng `demo_ui/` và sửa đường dẫn import, dữ liệu trong `standalone_server.py` và `router.py`.
-4. **Cảnh báo thiếu cột chi phí (ĐÃ KHẮC PHỤC - Task P1-3):**
+4. **Cảnh báo khi thiếu toàn bộ cột chi phí (P1-2 cũ):**
    - Hệ thống phát hiện khi tệp thiếu cột giá vốn, trả về trường `cost_estimated: true` và Frontend hiển thị cảnh báo rõ ràng cho người dùng.
 5. **Phân quyền chi tiết phía Server (Đã đánh giá & phân loại):**
    - Server hiện kiểm tra theo vai trò (`admin`, `manager`, `user`). Các trường `permissions` và `data_scope` chưa được kiểm tra riêng lẻ ở từng route nghiệp vụ, nhưng mức độ kiểm soát theo vai trò hiện tại đã đáp ứng đầy đủ yêu cầu cho môi trường chạy local / thử nghiệm nội bộ (không coi là blocker).

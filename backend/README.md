@@ -1,4 +1,4 @@
-# AI_BI_DASHBOARD_V1
+# AI BI Dashboard V2
 
 Backend cho hệ thống **AI BI Dashboard**, xây dựng bằng Python, FastAPI và SQLite. Dự án cung cấp một luồng xử lý BI hoàn chỉnh từ nhập dữ liệu, EDA, kiểm tra chất lượng, suy luận schema, tính KPI, tạo cấu hình biểu đồ đến sinh dữ liệu tổng hợp, chatbot, text-to-SQL an toàn và xuất báo cáo.
 
@@ -24,7 +24,10 @@ Hệ thống sử dụng kiến trúc monolith chia module, ưu tiên code rõ r
 ## Cấu trúc dự án
 
 ```text
-AI_BI_DASHBOARD_V1/
+v2/
+├── Frontend/                  # Web local
+├── semantic/                  # Quy tắc nghiệp vụ
+├── eval/                      # Đánh giá dữ liệu tổng hợp
 ├── backend/
 │   ├── main.py                 # FastAPI app, routes, middleware và error handlers
 │   ├── config.py               # Cấu hình từ biến môi trường
@@ -55,15 +58,15 @@ CSV/JSON → validation/cleaning → EDA/quality → schema → KPI/charts
 - Python 3.11 trở lên.
 - Windows, Linux hoặc macOS.
 - SQLite đi kèm Python.
-- `pandas` và `sdv` chỉ bắt buộc khi dùng các model synthetic nâng cao.
+- Bộ kiểm thử hai engine cần các gói trong `requirements-dev.txt`. Các mô hình SDV dùng `requirements-ai.txt`.
 
 ## Cài đặt
 
 ### Windows PowerShell
 
 ```powershell
-git clone <repository-url>
-cd AI_BI_DASHBOARD_V1
+git clone <repository-url> v2
+cd v2
 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -94,7 +97,7 @@ pip install -r requirements.txt
 
 ## Cấu hình
 
-Ứng dụng đọc biến từ **process environment**. Dùng `.env.example` làm mẫu rồi khai báo các biến trong PowerShell, IDE hoặc công cụ triển khai. Source hiện không tự nạp file `.env` nếu chạy trực tiếp bằng lệnh Uvicorn.
+Backend tự đọc `.env` ở thư mục gốc. Biến đã đặt trong môi trường tiến trình được ưu tiên. Dùng `.env.example` làm mẫu và giữ bí mật các thông tin đăng nhập.
 
 ```env
 APP_ENV=development
@@ -176,7 +179,7 @@ Content-Type: application/json
 }
 ```
 
-`POST /auth/register` là alias deprecated và chỉ nhận cùng payload trên. Payload cũ chứa `username`/`password` sẽ bị từ chối với `422`.
+Payload cũ chứa `username`/`password` sẽ bị từ chối với `422`.
 
 ### 2. Admin duyệt hoặc từ chối
 
@@ -291,7 +294,7 @@ user:manage
 | Module | Method và endpoint | Quyền truy cập |
 |---|---|---|
 | Root | `GET /`, `GET /health` | Public |
-| Auth | `POST /auth/register-request`, `POST /auth/register`, `POST /auth/login` | Public |
+| Auth | `POST /auth/register-request`, `POST /auth/login` | Public |
 | Auth | `POST /auth/activate` | Activation token |
 | Auth | `GET /auth/me` | Access token |
 | User management | `POST /auth/users/{user_id}/role` | Admin |
@@ -420,15 +423,31 @@ Provider thật cần API key hoặc server tương ứng. Bộ test mặc đị
 
 CSV/XLSX có xử lý chống formula injection. Nếu dependency tạo file tương ứng không khả dụng, endpoint có thể trả `501` thay vì tạo file giả.
 
+## Chạy web local
+
+Tại thư mục gốc, chạy `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
+Trong terminal thứ hai, chạy `python Frontend/serve.py` và mở [Code Candy](http://localhost:5173).
+Xem [hướng dẫn frontend](Frontend/README.md) để đăng nhập và thử dữ liệu mẫu.
+
+## Lợi nhuận trên Dashboard
+
+Khi chỉ một phần dữ liệu có `net_profit`, hệ thống giữ cả số 0 và số âm đã nhập.
+Các dòng thiếu dùng doanh thu trừ giá vốn. Nếu tập dữ liệu có phí sàn, thuế hoặc chi phí vận hành,
+công thức chi tiết còn trừ các khoản này và chi quảng cáo trên từng dòng thiếu.
+API `/datasets/analyze` trả `profit_filled_rows` để Dashboard thông báo số dòng tính bổ sung.
+Khi toàn bộ lợi nhuận trống, hệ thống dùng công thức tổng hợp hiện có và trả bộ đếm bằng 0.
+
 ## Chạy test
 
-Từ project root:
+Từ thư mục gốc, cài `requirements-dev.txt` và dùng Node.js cho frontend.
 
 ```powershell
-.\.venv\Scripts\python.exe -u -m unittest discover -s tests -v
+python -m pytest -q
+node --test Frontend/tests/core.test.mjs
+python -m pytest -q -s tests/test_synthetic_comparison.py
 ```
 
-Kết quả gần nhất: **17/17 test PASS**.
+Lệnh cuối chạy riêng bài đối chiếu đã có trong bộ Python. Xem [kết quả kiểm thử](docs/STATUS.md).
 
 Phạm vi kiểm thử gồm auth guard, registration/approval/rejection/provision/activation, conflict/duplicate, role matrix, private analytics, OpenAPI/CORS, schema relations, synthetic data, chatbot, SQL read-only, các report binary, JWT tamper/expiry và sanitized error.
 

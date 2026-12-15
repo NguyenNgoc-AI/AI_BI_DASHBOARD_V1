@@ -79,11 +79,30 @@ class ApiTests(unittest.TestCase):
         self.assertIn("HTTPBearer", schema["components"]["securitySchemes"])
         self.assertIn("AnalysisResponse", schema["components"]["schemas"])
         self.assertTrue(schema["paths"]["/auth/me"]["get"]["security"])
+        self.assertNotIn("/auth/register", schema["paths"])
+        self.assertEqual(self.client.post("/auth/register", json={}).status_code, 404)
         self.assertIn("requestBody", schema["paths"]["/datasets/analyze"]["post"])
         analysis_schema = schema["paths"]["/datasets/analyze"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
         self.assertEqual(analysis_schema["$ref"], "#/components/schemas/AnalysisResponse")
         self.assertIn("401", schema["paths"]["/dashboard/kpis"]["post"]["responses"])
         self.assertIn("403", schema["paths"]["/synthetic/generate"]["post"]["responses"])
+
+    def test_partial_profit_upload(self):
+        for values, expected, filled in [
+            (("40", ""), 160, 1), (("", "0"), 40, 1),
+            (("-5", "0"), -5, 0), (("", ""), 160, 0),
+        ]:
+            with self.subTest(values=values):
+                csv = ("date,order_id,product,revenue,cost,net_profit\n"
+                       f"2026-10-01,A,Bag,100,60,{values[0]}\n"
+                       f"2026-10-02,B,Pen,200,80,{values[1]}\n")
+                response = self.client.post(
+                    "/datasets/analyze?filename=sales.csv", content=csv.encode(),
+                    headers={**self.user["headers"], "Content-Type": "application/octet-stream"},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["kpis"]["net_profit"], expected)
+                self.assertEqual(response.json()["profit_filled_rows"], filled)
 
     def test_user_can_use_every_private_analytics_endpoint(self):
         analysis = self.client.post(
@@ -334,7 +353,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(me.json()["data_scope"], "own")
 
     def test_registration_rejection_requires_reason(self):
-        submitted = self.client.post("/auth/register", json={
+        submitted = self.client.post("/auth/register-request", json={
             "employee_id": "EMP-REJECT", "full_name": "Rejected User",
             "position": "Intern", "department": "Finance",
         })
@@ -351,7 +370,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(rejected.status_code, 200, rejected.text)
         self.assertEqual(rejected.json()["status"], "REJECTED")
         self.assertEqual(
-            self.client.post("/auth/register", json={"username": "old", "password": "Old-password-2026"}).status_code,
+            self.client.post("/auth/register-request", json={"username": "old", "password": "Old-password-2026"}).status_code,
             422,
         )
 

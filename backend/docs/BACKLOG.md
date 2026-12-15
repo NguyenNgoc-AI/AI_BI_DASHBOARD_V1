@@ -4,6 +4,21 @@
 
 ---
 
+## Kiểm định V2 ngày 15/12/2026
+
+| Mã | Tiến độ | Kết quả hoặc việc tiếp theo |
+|---|---|---|
+| P0-01 | Hoàn thành | Tính bổ sung lợi nhuận thiếu, giữ số 0 và số âm, đồng bộ biểu đồ và cảnh báo. |
+| P0-02 | Còn mở | Cảnh báo khi chỉ một phần dòng dùng chi phí ước tính. |
+| P1-01 | Hoàn thành | Thu thập cả hai bộ test với pytest importlib. |
+| P1-03 | Hoàn thành đối chiếu | Xem [kết quả hai pipeline](STATUS.md). Giữ hai engine riêng. |
+| P2-01 | Hoàn thành | Cập nhật hướng dẫn web, môi trường và kết quả kiểm thử. |
+| Synthetic Bootstrap | Còn mở | Chọn tính lại các cột phụ thuộc sau khi sinh hoặc cảnh báo và chặn xuất dữ liệu vi phạm công thức. |
+
+## Lịch sử trước đợt kiểm định V2
+
+Các mã bên dưới thuộc kế hoạch cũ.
+
 ### [P0-1] Tự Động Sinh Persistent Secret Cho Local (Phương Án B) [HOÀN THÀNH]
 - **Mô tả:** Loại bỏ chuỗi tĩnh `"development-only-change-me-32-chars"` trong `backend/config.py`. Hỗ trợ môi trường local tự động nạp hoặc sinh secret ngẫu nhiên lưu vào tệp `.env` để không bị văng đăng nhập mỗi khi Uvicorn reload code.
 - **Tiêu chí hoàn thành (Acceptance Criteria):**

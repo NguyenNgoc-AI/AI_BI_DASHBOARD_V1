@@ -4,7 +4,7 @@ Giao diện theo UI board của dự án: sidebar trắng, nền xanh tím nhạ
 
 ## Chạy
 
-Từ project root, chạy backend trong terminal thứ nhất (thiết lập ADMIN_USERNAME/ADMIN_PASSWORD nếu database mới). Backend đọc biến môi trường, không tự nạp `.env`.
+Từ project root, chạy backend trong terminal thứ nhất (thiết lập ADMIN_USERNAME/ADMIN_PASSWORD nếu database mới). Backend tự nạp `.env` từ thư mục gốc và ưu tiên các biến đã đặt trong terminal.
 
 ```powershell
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
@@ -31,6 +31,8 @@ Nếu backend ở cổng khác, dùng “Cài đặt kết nối” ở màn hì
 7. Chat dùng dữ liệu hiện tại; SQL chỉ hiển thị SELECT. Manager/admin có thêm synthetic.
 
 Nút dữ liệu mẫu gửi 24 dòng minh họa qua API thật và có nhãn “Dữ liệu mẫu”. Không có cơ chế fallback ngầm khi API lỗi. Preview bảng giới hạn 50 dòng, phân tích vẫn dùng toàn bộ tập sau lọc.
+
+Nếu chỉ một số dòng có `net_profit`, Dashboard thông báo số dòng được tính bổ sung. Giữ nguyên lợi nhuận 0 và âm. Khi kiểm tra số liệu, lưu ý chi phí thiếu một phần có thể được ước tính mà chưa hiện cảnh báo.
 
 ## Kiểm thử
 

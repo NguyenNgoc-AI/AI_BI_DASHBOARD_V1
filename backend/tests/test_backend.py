@@ -33,6 +33,17 @@ class BackendTests(unittest.TestCase):
     def setUp(self):
         self.rows = ingest(CSV, "sales.csv")
 
+    def test_partial_profit_matches_trend_with_expenses(self):
+        from backend.dashboard_engine.chart_generator import build_trend_chart
+
+        rows = [dict(self.rows[0], net_profit=-7, platform_fee=10),
+                dict(self.rows[1], net_profit=None, platform_fee=5, ad_spend=3,
+                     tax_amount=2, operating_expenses=1)]
+        self.assertEqual(calculate_kpis(rows)["net_profit"], 102)
+        trend = build_trend_chart(rows, "net_profit")
+        self.assertEqual(sum(trend["series"][0]["data"]), 102)
+        self.assertIsNone(rows[1]["net_profit"])
+
     def test_end_to_end_analytics(self):
         self.assertEqual(calculate_kpis(self.rows)["net_profit"], 240)
         self.assertEqual(revenue_by_date(self.rows)[0]["revenue"], 300)

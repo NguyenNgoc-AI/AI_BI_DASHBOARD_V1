@@ -3,6 +3,8 @@
 from collections import defaultdict
 from typing import Any
 
+from backend.dashboard_engine.kpi_calculator import row_profit, uses_detailed_expenses
+
 
 # CVD-Safe Okabe-Ito Palette Tokens
 OKABE_ITO_PALETTE = [
@@ -36,15 +38,9 @@ def _safe_float(val: Any) -> float:
 
 def _series(rows: list[dict], dimension: str, metric: str = "revenue") -> tuple[list[str], list[float]]:
     totals: dict[str, float] = defaultdict(float)
+    detailed = metric == "net_profit" and uses_detailed_expenses(rows)
     for row in rows:
-        val = row.get(metric)
-        if val is None and metric == "net_profit":
-            # Compute net_profit dynamically if missing in row
-            rev = _safe_float(row.get("revenue"))
-            cst = _safe_float(row.get("cost"))
-            num = rev - cst
-        else:
-            num = _safe_float(val)
+        num = row_profit(row, detailed) if metric == "net_profit" else _safe_float(row.get(metric))
         dim_val = str(row.get(dimension, "Unknown")).strip() or "Unknown"
         totals[dim_val] += num
     labels = sorted(totals)
