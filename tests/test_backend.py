@@ -256,6 +256,64 @@ class BackendTests(unittest.TestCase):
         categories = {v["category"] for v in corrupted_res["violations"]}
         self.assertTrue("Tính duy nhất" in categories or "Luật kinh doanh" in categories or "Tính đầy đủ" in categories)
 
+    def test_chatbot_local_semantic_intent_engine(self):
+        kpis = calculate_kpis(self.rows)
+        charts = [
+            {
+                "title": "Top Products",
+                "dimension": "product",
+                "x": ["Product A", "Product B"],
+                "series": [{"name": "Revenue", "data": [300.0, 150.0]}],
+            }
+        ]
+        quality = {"score": 0.98, "tier": "Tier A (Xuất sắc)", "dimensions": {"completeness": {"missing_rows": 0}, "uniqueness": {"duplicate_rows": 0}}}
+        context = {"kpis": kpis, "charts": charts, "quality": quality}
+        adapter = DeterministicAdapter()
+
+        # Nhóm 1: Chào hỏi & Hướng dẫn
+        ans_greet = adapter.generate("sys", "Xin chào bạn", context)
+        self.assertIn("Trợ lý Dữ liệu Dashboard", ans_greet)
+        ans_who = adapter.generate("sys", "Bạn là ai?", context)
+        self.assertIn("AI BI Assistant", ans_who)
+        ans_help = adapter.generate("sys", "Hướng dẫn sử dụng", context)
+        self.assertIn("Tôi có thể hỗ trợ bạn", ans_help)
+
+        # Nhóm 2: Giải thích công thức tài chính
+        ans_aov = adapter.generate("sys", "Công thức tính AOV là gì?", context)
+        self.assertIn("AOV = Tổng Doanh Thu / Tổng Số Đơn Hàng", ans_aov)
+        ans_profit_f = adapter.generate("sys", "Cách tính lợi nhuận ròng?", context)
+        self.assertIn("Lợi nhuận ròng = Tổng Doanh Thu - Tổng Chi Phí", ans_profit_f)
+        ans_margin = adapter.generate("sys", "Biên lợi nhuận tính thế nào?", context)
+        self.assertIn("Biên lợi nhuận", ans_margin)
+        ans_cogs = adapter.generate("sys", "COGS là gì?", context)
+        self.assertIn("COGS", ans_cogs)
+        ans_netsales = adapter.generate("sys", "Doanh thu thuần là gì?", context)
+        self.assertIn("Doanh thu thuần", ans_netsales)
+        ans_formulas = adapter.generate("sys", "Các công thức", context)
+        self.assertIn("Các công thức tài chính chuẩn", ans_formulas)
+
+        # Nhóm 3: Truy vấn số liệu Dashboard
+        ans_rev = adapter.generate("sys", "Tổng doanh thu là bao nhiêu?", context)
+        self.assertIn("450.0", ans_rev)
+        ans_profit = adapter.generate("sys", "Lợi nhuận ròng hiện tại?", context)
+        self.assertIn("Lợi nhuận ròng đạt", ans_profit)
+        ans_cost = adapter.generate("sys", "Tổng chi phí là bao nhiêu?", context)
+        self.assertIn("Tổng chi phí là", ans_cost)
+        ans_order = adapter.generate("sys", "Tổng số đơn hàng?", context)
+        self.assertIn("Tổng số đơn hàng là", ans_order)
+        ans_top = adapter.generate("sys", "Top sản phẩm bán chạy", context)
+        self.assertIn("Product A", ans_top)
+        ans_qual = adapter.generate("sys", "Chất lượng dữ liệu hiện tại?", context)
+        self.assertIn("Tier A", ans_qual)
+
+        # Nhóm 4: Từ chối ngoài phạm vi
+        ans_weather = adapter.generate("sys", "Thời tiết Hà Nội hôm nay thế nào?", context)
+        self.assertEqual(ans_weather, "Yêu cầu này không nằm trong phạm vi hỏi đáp của trợ lý dữ liệu Dashboard.")
+        ans_code = adapter.generate("sys", "Viết code Python giải phương trình bậc hai", context)
+        self.assertEqual(ans_code, "Yêu cầu này không nằm trong phạm vi hỏi đáp của trợ lý dữ liệu Dashboard.")
+        ans_irrelevant = adapter.generate("sys", "Thủ đô của nước Pháp là gì?", context)
+        self.assertEqual(ans_irrelevant, "Yêu cầu này không nằm trong phạm vi hỏi đáp của trợ lý dữ liệu Dashboard.")
+
 
 if __name__ == "__main__":
     unittest.main()

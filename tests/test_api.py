@@ -155,11 +155,34 @@ class ApiTests(unittest.TestCase):
         chat = self.client.post(
             "/chat/query", json={"rows": ROWS, "question": "Tóm tắt KPI"}, headers=self.user["headers"]
         )
+        self.assertEqual(chat.status_code, 200, chat.text)
+        self.assertIn("300.0", chat.json()["answer"])
+
+        # Test Chatbot 4 Intent Groups via API:
+        # Nhóm 1: Chào hỏi
+        chat_greet = self.client.post(
+            "/chat/query", json={"rows": ROWS, "question": "Xin chào bạn"}, headers=self.user["headers"]
+        )
+        self.assertEqual(chat_greet.status_code, 200)
+        self.assertIn("Trợ lý Dữ liệu Dashboard", chat_greet.json()["answer"])
+
+        # Nhóm 2: Giải thích công thức
+        chat_formula = self.client.post(
+            "/chat/query", json={"rows": ROWS, "question": "Công thức tính AOV"}, headers=self.user["headers"]
+        )
+        self.assertEqual(chat_formula.status_code, 200)
+        self.assertIn("AOV = Tổng Doanh Thu / Tổng Số Đơn Hàng", chat_formula.json()["answer"])
+
+        # Nhóm 4: Từ chối ngoài phạm vi
+        chat_oos = self.client.post(
+            "/chat/query", json={"rows": ROWS, "question": "Thời tiết hôm nay thế nào?"}, headers=self.user["headers"]
+        )
+        self.assertEqual(chat_oos.status_code, 200)
+        self.assertEqual(chat_oos.json()["answer"], "Yêu cầu này không nằm trong phạm vi hỏi đáp của trợ lý dữ liệu Dashboard.")
+
         sql = self.client.post(
             "/chat/sql", json={"rows": ROWS, "question": "Doanh thu theo sản phẩm"}, headers=self.user["headers"]
         )
-        self.assertEqual(chat.status_code, 200, chat.text)
-        self.assertIn("300.0", chat.json()["answer"])
         self.assertEqual(sql.status_code, 200, sql.text)
         self.assertTrue(sql.json()["sql"].startswith("SELECT"))
 

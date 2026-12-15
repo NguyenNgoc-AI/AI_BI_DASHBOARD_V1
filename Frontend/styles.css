@@ -1130,3 +1130,207 @@ body.dark .brand {
     flex-wrap: wrap;
   }
 }
+
+
+/* === DESIGN.md SPECIFICATIONS & [P1-4] ENHANCEMENTS === */
+:root {
+  --okabe-slot-0: #D55E00; /* Vermilion / Rust */
+  --okabe-slot-1: #56B4E9; /* Sky Blue (Default for Revenue) */
+  --okabe-slot-2: #009E73; /* Bluish Green (Quantity / Growth) */
+  --okabe-slot-3: #0072B2; /* Blue (Rates / AOV) */
+  --okabe-slot-4: #E69F00; /* Orange (Profit / Margin) */
+  --okabe-slot-5: #CC79A7; /* Reddish Purple (Discount) */
+  --okabe-slot-6: #F0E442; /* Yellow */
+  --okabe-slot-7: #252423; /* Dark Neutral for Text/Axes */
+}
+
+/* Accent Bars on KPI Cards (docs/DESIGN.md: Same measure -> Same color) */
+.kpi {
+  position: relative;
+  overflow: hidden;
+  border-top: 4px solid var(--kpi-accent, #56b4e9);
+}
+.kpi:nth-child(1) { --kpi-accent: #56b4e9; }
+.kpi:nth-child(2) { --kpi-accent: #009e73; }
+.kpi:nth-child(3) { --kpi-accent: #e69f00; }
+.kpi:nth-child(4) { --kpi-accent: #0072b2; }
+
+/* Mechanism 1: Dynamic Metric Switcher */
+.metric-switcher {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px #00000008;
+}
+.switcher-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7b809a;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.switcher-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.switcher-pills .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid #e2e5f1;
+  background: #f8f9fe;
+  color: #495057;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.switcher-pills .pill:hover {
+  background: #edf1fc;
+  border-color: #c9d2f2;
+}
+.switcher-pills .pill.active {
+  background: #252940;
+  color: #ffffff;
+  border-color: #252940;
+  box-shadow: 0 4px 10px #25294030;
+}
+.switcher-pills .pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Mechanism 2: Multi-Dimensional Breakdown & Horizontal Sorted Bar */
+.product-row strong {
+  color: #252423;
+  font-weight: 600;
+}
+.donut-legend {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 11px;
+}
+.donut-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.donut-legend-item .color-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+/* Mechanism 3: Data Distribution Explorer (Reports Tab) */
+.dist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.dist-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 2px 8px #00000006;
+}
+.dist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #f2f3f8;
+  padding-bottom: 8px;
+}
+.dist-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: #252423;
+}
+.dist-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.dist-badge.numeric {
+  background: #e1f1fa;
+  color: #0072b2;
+}
+.dist-badge.categorical {
+  background: #fdf3de;
+  color: #d55e00;
+}
+.dist-badge.temporal {
+  background: #e0f7f0;
+  color: #009e73;
+}
+.dist-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+.dist-stat-item small {
+  color: #7b809a;
+  display: block;
+  font-size: 10px;
+}
+.dist-stat-item strong {
+  color: #252423;
+  font-size: 12px;
+}
+.mini-histo {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 48px;
+  padding: 4px 6px;
+  background: #f9faff;
+  border-radius: 6px;
+  border: 1px solid #eef1f8;
+}
+.mini-histo .bar {
+  flex: 1;
+  background: #56b4e9;
+  border-radius: 2px 2px 0 0;
+  transition: height 0.2s;
+  min-height: 2px;
+}
+.dist-cat-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  font-size: 11px;
+  margin-top: 6px;
+}
+.dist-cat-bar {
+  grid-column: 1 / -1;
+  height: 5px;
+  background: #f0f1f8;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dist-cat-bar i {
+  display: block;
+  height: 100%;
+  background: #009e73;
+  border-radius: 3px;
+}
