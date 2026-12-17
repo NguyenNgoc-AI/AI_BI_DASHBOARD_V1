@@ -403,3 +403,14 @@ export const sampleRows = Array.from({ length: 24 }, (_, i) => ({
   ad_spend: 50000,
   new_customers: i % 2,
 }));
+
+export function chatPayload(mode, rows, question, memory) {
+  const payload = { rows, question };
+  if (mode === "query" && memory) payload.memory = memory;
+  return payload;
+}
+
+export function resetChat(state) {
+  state.messages = [];
+  state.chatMemory = null;
+}

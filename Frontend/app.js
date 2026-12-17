@@ -1,6 +1,6 @@
 import { ApiClient } from "./api.mjs";
 import {
-  escapeHtml as esc,
+  escapeHtml as esc, chatPayload, resetChat,
   money,
   number,
   parseDataset,
@@ -25,7 +25,8 @@ const state = {
   analysis: null,
   name: "",
   demo: false,
-  messages: [],
+  messages: [],
+  chatMemory: null,
   reports: [],
   requests: [],
   filter: {},
@@ -82,7 +83,7 @@ function resetSession() {
   state.auth = "login";
   state.rows = [];
   state.analysis = null;
-  state.messages = [];
+  resetChat(state);
   state.reports = [];
   state.requests = [];
   state.result = null;
@@ -955,7 +956,7 @@ async function loadRows(rows, name, demo) {
   state.name = name;
   state.demo = demo;
   state.filter = {};
-  state.messages = [];
+  resetChat(state);
   state.result = null;
   toast(`Đã phân tích ${rows.length} dòng qua API.`);
 }
@@ -1074,8 +1075,8 @@ root.addEventListener("submit", (event) => {
       state.analysis = analysis;
       state.name = file.name;
       state.demo = false;
-      state.filter = {};
-      state.messages = [];
+      state.filter = {};
+      resetChat(state);
       state.result = null;
       toast("Tải dữ liệu thành công.");
     }
@@ -1085,11 +1086,15 @@ root.addEventListener("submit", (event) => {
       const rows = filterRows(state.rows, data);
       if (!rows.length) throw new Error("Không có dữ liệu phù hợp bộ lọc.");
       state.analysis = await analyzeRows(rows);
-      state.filter = data;
+      state.filter = data;
+      resetChat(state);
     }
     if (kind === "chat") {
-      const payload = { rows: selectedRows(), question: data.question };
+      const messages = state.messages;
+      const payload = chatPayload(data.mode, selectedRows(), data.question, state.chatMemory);
       const response = await api.post("/chat/" + data.mode, payload);
+      if (messages !== state.messages) return;
+      if (data.mode === "query" && response.memory) state.chatMemory = response.memory;
       state.messages.push(
         { role: "user", text: data.question },
         {
@@ -1346,7 +1351,7 @@ root.addEventListener("click", (event) => {
     state.analysis = null;
     state.name = "";
     state.demo = false;
-    state.messages = [];
+    resetChat(state);
     state.result = null;
     state.filter = {};
     render();
@@ -1363,7 +1368,8 @@ root.addEventListener("click", (event) => {
     }
     if (action === "reset-filter") {
       state.analysis = await analyzeRows(state.rows);
-      state.filter = {};
+      state.filter = {};
+      resetChat(state);
     }
   });
 });

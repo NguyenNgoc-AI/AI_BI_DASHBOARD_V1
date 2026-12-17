@@ -34,7 +34,7 @@ from backend.auth import (
     update_user_role,
 )
 from backend.chatbot.llm_router import LLMRouter
-from backend.chatbot.rag_engine import answer_dashboard_question, build_dashboard_context
+from backend.chatbot.analytics_service import query as query_dashboard
 from backend.chatbot.text_to_sql import question_to_sql, validate_select_sql
 from backend.config import settings
 from backend.dashboard_engine.chart_generator import generate_charts
@@ -141,6 +141,20 @@ class SyntheticValidationRequest(StrictModel):
 
 class ChatRequest(DatasetRequest):
     question: str = Field(min_length=1, max_length=2_000)
+
+
+DayString = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+
+
+class ChatMemory(StrictModel):
+    dataset: str = Field(pattern="^[a-f0-9]{64}$")
+    product: str | None = Field(default=None, max_length=2048)
+    metric: str = Field(pattern="^(margin|cac|ltv|roas|average_order_value|net_profit|total_cost|order_count|total_revenue)$")
+    periods: list[tuple[DayString, DayString]] = Field(max_length=2)
+
+
+class DashboardChatRequest(ChatRequest):
+    memory: ChatMemory | None = None
 
 
 class HealthResponse(StrictModel):
@@ -253,6 +267,7 @@ class SyntheticValidationResponse(StrictModel):
 
 
 class ChatResponse(StrictModel):
+    memory: ChatMemory | None = None
     answer: str
     source: str
     provider: str | None
@@ -632,10 +647,9 @@ def synthetic_validate(payload: SyntheticValidationRequest, _user: dict = Depend
     response_model=ChatResponse,
     responses={**AUTH_RESPONSES, 400: {"description": "Invalid chat request"}},
 )
-def chat_query(payload: ChatRequest, _user: dict = Depends(current_user)) -> dict:
-    analysis = analyze(canonical_rows(payload.rows))
-    context = build_dashboard_context(analysis["schema"], analysis["profile"], analysis["quality"], analysis["kpis"], analysis["charts"])
-    return answer_dashboard_question(payload.question, context, LLMRouter())
+def chat_query(payload: DashboardChatRequest, _user: dict = Depends(current_user)) -> dict:
+    memory = payload.memory.model_dump() if payload.memory else None
+    return query_dashboard(payload.rows, payload.question, _user["id"], memory, analyze, LLMRouter)
 
 
 @app.post(

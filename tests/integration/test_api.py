@@ -28,6 +28,9 @@ ROWS = [
 class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        expected = Path(_temporary_database.name) / "api.db"
+        if Path(settings.database_path).resolve() != expected.resolve():
+            raise RuntimeError("Refusing to create QA accounts outside the test database")
         cls.client_context = TestClient(app)
         cls.client = cls.client_context.__enter__()
         cls.user = cls._register_and_login("api_user", "User-password-2026")
@@ -351,6 +354,37 @@ class ApiTests(unittest.TestCase):
         me = self.client.get("/auth/me", headers=active_headers)
         self.assertEqual(me.json()["status"], "ACTIVE")
         self.assertEqual(me.json()["data_scope"], "own")
+
+    def test_inventory_in_chat(self):
+        response = self.client.post("/chat/query", headers=self.user["headers"], json={
+            "rows": ROWS, "question": "tài liệu này có các chỉ số nào",
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["provider"], "deterministic")
+        self.assertIn("2 dòng và 5 cột", body["answer"])
+        self.assertIn("Chỉ số gốc", body["answer"])
+        self.assertIn("AOV", body["answer"])
+        self.assertNotIn("Chưa đủ dữ liệu tính CAC", body["answer"])
+
+    def test_chat_memory_and_sql_contract(self):
+        def chat(question, memory=None, user=None):
+            response = self.client.post("/chat/query", headers=(user or self.user)["headers"],
+                                        json={"rows": ROWS, "question": question, "memory": memory})
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        first = chat("Doanh thu ngày 01/10/2026")
+        self.assertIn("100.0", first["answer"])
+        follow = chat("Còn ngày 02/10/2026?", first["memory"])
+        self.assertIn("200.0", follow["answer"])
+        self.assertIn("+100.00%", chat("Tăng bao nhiêu?", follow["memory"])["answer"])
+        self.assertNotEqual(first["memory"]["dataset"], chat("AOV", user=self.manager)["memory"]["dataset"])
+        self.assertIn("Không có dữ liệu", chat("Doanh thu tháng 9/2026")["answer"])
+        self.assertIn("Chưa hỗ trợ", chat("Dự báo doanh thu tháng sau")["answer"])
+        sql = self.client.post("/chat/sql", headers=self.user["headers"],
+                               json={"rows": ROWS, "question": "Doanh thu", "memory": first["memory"]})
+        self.assertEqual(sql.status_code, 422)
 
     def test_registration_rejection_requires_reason(self):
         submitted = self.client.post("/auth/register-request", json={

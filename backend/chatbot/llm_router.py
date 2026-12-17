@@ -189,7 +189,7 @@ class DeterministicAdapter:
 
             # 3. Specific metrics: profit
             if any(k in qn for k in ["loi nhuan", "profit"]):
-                return f"Theo dữ liệu dashboard: Lợi nhuận ròng đạt {profit} (Doanh thu {rev} - Chi phí {cost})."
+                return f"Theo dữ liệu dashboard: Lợi nhuận ròng đạt {profit}."
 
             # 4. Specific metrics: cost
             if any(k in qn for k in ["chi phi", "gia von", "cost", "cogs"]):
