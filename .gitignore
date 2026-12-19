@@ -18,6 +18,8 @@
 !/data/README.md
 !/docs/
 /docs/*
+!/docs/HANDOVER.md
+!/docs/PROJECT_SUMMARY.md
 !/docs/architecture/
 /docs/architecture/*
 !/docs/architecture/ARCHITECTURE.md
